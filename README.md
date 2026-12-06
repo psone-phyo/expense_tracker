@@ -1,5 +1,7 @@
 # Expense Tracker
 
+**Live:** https://expensetracker.pyaesone-phyo.com
+
 A mobile-first **Progressive Web App** for tracking monthly spending. It answers two questions every month:
 
 1. **Which expenses are biggest?** Categories ranked by amount, % share and change vs last month.
@@ -413,7 +415,7 @@ curl -I http://127.0.0.1:3002   # expect 200
 cp deploy/nginx/expense-tracker.conf /etc/nginx/sites-available/expense-tracker
 ln -s /etc/nginx/sites-available/expense-tracker /etc/nginx/sites-enabled/
 nginx -t && systemctl reload nginx
-certbot --nginx -d expenses.pyaesone-phyo.com
+certbot --nginx -d expensetracker.pyaesone-phyo.com
 ```
 
 Before this, point a DNS **A record** for the domain at the server's IP. Then set the Supabase **Site URL** to `https://<your-domain>`.
