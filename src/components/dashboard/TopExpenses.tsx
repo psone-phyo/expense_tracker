@@ -28,7 +28,7 @@ export function TopExpenses({ title, expenses, categoriesById }: TopExpensesProp
                     {category?.name} · {dayLabel(e.spent_on)}
                   </p>
                 </div>
-                <span className="text-sm font-semibold tabular-nums">{formatMoney(e.amount)}</span>
+                <span className="text-sm font-semibold tabular-nums">{formatMoney(e.amount, e.currency)}</span>
               </Link>
             </li>
           )

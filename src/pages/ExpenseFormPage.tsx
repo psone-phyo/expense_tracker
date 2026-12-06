@@ -3,9 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { RepeatIcon } from '../components/icons'
 import { Button, Card, CategoryDot, EmptyState, ErrorMessage, Field, inputClass, Spinner } from '../components/ui'
 import { useCategories } from '../hooks/useCategories'
+import { useCurrency } from '../hooks/useCurrency'
 import { useExpense, useExpenseMutations } from '../hooks/useExpenses'
 import { todayString } from '../lib/dates'
-import { amountToInput, decimalsFor, DEFAULT_CURRENCY, parseAmount } from '../lib/money'
+import { amountToInput, CURRENCY_CODES, decimalsFor, parseAmount, type CurrencyCode } from '../lib/money'
 import type { Expense, ExpenseInput, Necessity } from '../types'
 
 /** /add → new expense.  /expenses/:id → edit an existing one. */
@@ -35,9 +36,11 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
   const navigate = useNavigate()
   const { categories, categoriesById } = useCategories()
   const { create, update, remove } = useExpenseMutations()
+  const { currency: activeCurrency } = useCurrency()
 
   // One useState per form field ("controlled inputs").
-  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount) : '')
+  const [currency, setCurrency] = useState<CurrencyCode>(existing?.currency ?? activeCurrency)
+  const [amount, setAmount] = useState(existing ? amountToInput(existing.amount, existing.currency) : '')
   const [categoryId, setCategoryId] = useState(existing?.category_id ?? '')
   const [necessity, setNecessity] = useState<Necessity>(existing?.necessity ?? 'need')
   const [spentOn, setSpentOn] = useState(existing?.spent_on ?? todayString())
@@ -57,13 +60,21 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    const minor = parseAmount(amount)
-    if (minor === null) return setFormError('Enter an amount greater than 0.')
+    const minor = parseAmount(amount, currency)
+    if (minor === null) {
+      const decimals = decimalsFor(currency)
+      return setFormError(
+        decimals > 0
+          ? `Enter an amount greater than 0 (up to ${decimals} decimal places).`
+          : `Enter a whole amount greater than 0 (${currency} has no decimals).`,
+      )
+    }
     if (!categoryId) return setFormError('Pick a category.')
     setFormError(null)
 
     const input: ExpenseInput = {
       amount: minor,
+      currency,
       category_id: categoryId,
       necessity,
       spent_on: spentOn,
@@ -97,16 +108,43 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
       <h1 className="text-xl font-bold">{existing ? 'Edit expense' : 'Add expense'}</h1>
 
       <Card className="space-y-4">
-        <Field label={`Amount (${DEFAULT_CURRENCY})`}>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label htmlFor="amount" className="text-sm font-medium text-slate-700">
+              Amount
+            </label>
+            {/* Per-expense currency, e.g. log a Yangon bill while living in Singapore. */}
+            <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold" role="radiogroup" aria-label="Currency">
+              {CURRENCY_CODES.map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  role="radio"
+                  aria-checked={currency === code}
+                  onClick={() => setCurrency(code)}
+                  className={`rounded-md px-2.5 py-1 ${currency === code ? 'bg-white shadow-sm' : 'text-slate-500'}`}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+          </div>
           <input
+            id="amount"
             className={`${inputClass} text-2xl font-semibold`}
-            inputMode={decimalsFor(DEFAULT_CURRENCY) > 0 ? 'decimal' : 'numeric'}
-            placeholder="0"
+            // 'decimal' shows a keypad WITH a dot on iPhone; 'numeric' has digits only.
+            inputMode={decimalsFor(currency) > 0 ? 'decimal' : 'numeric'}
+            placeholder={decimalsFor(currency) > 0 ? '0.00' : '0'}
             autoFocus={!existing}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
-        </Field>
+          {currency !== activeCurrency && (
+            <p className="text-xs text-amber-700">
+              Your dashboard shows {activeCurrency}. Switch to {currency} in Settings to see this expense there.
+            </p>
+          )}
+        </div>
 
         <fieldset className="space-y-1.5">
           <legend className="text-sm font-medium text-slate-700">Category</legend>

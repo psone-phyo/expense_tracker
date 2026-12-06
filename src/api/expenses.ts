@@ -1,13 +1,15 @@
 import { newId } from '../lib/id'
+import type { CurrencyCode } from '../lib/money'
 import { supabase } from '../lib/supabase'
 import type { Expense, ExpenseInput } from '../types'
 
-/** Expenses between two 'YYYY-MM-DD' dates (inclusive), newest first. */
-export async function fetchExpenses(from: string, to: string): Promise<Expense[]> {
+/** Expenses in one currency between two 'YYYY-MM-DD' dates (inclusive), newest first. */
+export async function fetchExpenses(from: string, to: string, currency: CurrencyCode): Promise<Expense[]> {
   const { data, error } = await supabase
     .from('expenses')
     .select('*')
     .is('deleted_at', null)
+    .eq('currency', currency)
     .gte('spent_on', from)
     .lte('spent_on', to)
     .order('spent_on', { ascending: false })

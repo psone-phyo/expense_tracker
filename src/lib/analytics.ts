@@ -1,5 +1,4 @@
 import type { Category, Expense, Necessity } from '../types'
-import { formatMoney } from './money'
 
 // Pure functions: data in → numbers out. No React, no Supabase.
 // That makes them easy to test (see analytics.test.ts) and to reuse later
@@ -92,18 +91,20 @@ interface InsightInput {
   recurring: ReturnType<typeof recurringSummary>
   categoriesById: Map<string, Category>
   current: Expense[]
+  /** Formats an amount in the currency being analysed, e.g. "$12.50". */
+  format: (minor: number) => string
 }
 
 /** Plain-language tips shown at the top of the dashboard. */
 export function buildInsights(input: InsightInput): string[] {
-  const { total, previousTotal, breakdown, split, recurring, categoriesById, current } = input
+  const { total, previousTotal, breakdown, split, recurring, categoriesById, current, format } = input
   if (total === 0) return []
   const insights: string[] = []
 
   const biggest = breakdown[0]
   if (biggest) {
     insights.push(
-      `${biggest.name} is your biggest cost: ${formatMoney(biggest.total)} (${Math.round(biggest.percent)}% of spending).`,
+      `${biggest.name} is your biggest cost: ${format(biggest.total)} (${Math.round(biggest.percent)}% of spending).`,
     )
   }
 
@@ -119,14 +120,14 @@ export function buildInsights(input: InsightInput): string[] {
     .sort((a, b) => b.total - b.previousTotal - (a.total - a.previousTotal))[0]
   if (grower) {
     insights.push(
-      `${grower.name} grew ${Math.round(grower.change!)}% vs last month (+${formatMoney(grower.total - grower.previousTotal)}).`,
+      `${grower.name} grew ${Math.round(grower.change!)}% vs last month (+${format(grower.total - grower.previousTotal)}).`,
     )
   }
 
   if (split.want > 0) {
     const overGuideline = split.wantPercent > 30 ? ' — above the 30% guideline of the 50/30/20 rule' : ''
     insights.push(
-      `Wants are ${formatMoney(split.want)} (${Math.round(split.wantPercent)}%) of this month${overGuideline}. This is the part you can cut.`,
+      `Wants are ${format(split.want)} (${Math.round(split.wantPercent)}%) of this month${overGuideline}. This is the part you can cut.`,
     )
   }
 
@@ -136,7 +137,7 @@ export function buildInsights(input: InsightInput): string[] {
   if (topWantId && topWantTotal) {
     const half = Math.round(topWantTotal / 2)
     insights.push(
-      `Halving ${categoriesById.get(topWantId)?.name ?? 'your top want'} would save about ${formatMoney(half)} a month (${formatMoney(half * 12)} a year).`,
+      `Halving ${categoriesById.get(topWantId)?.name ?? 'your top want'} would save about ${format(half)} a month (${format(half * 12)} a year).`,
     )
   }
 
@@ -145,7 +146,7 @@ export function buildInsights(input: InsightInput): string[] {
   if (subscriptions.length > 0) {
     const monthly = sumAmounts(subscriptions)
     insights.push(
-      `${subscriptions.length} ${subscriptions.length === 1 ? 'subscription costs' : 'subscriptions cost'} ${formatMoney(monthly)}/month — ${formatMoney(monthly * 12)} a year. Cancel the ones you don't use.`,
+      `${subscriptions.length} ${subscriptions.length === 1 ? 'subscription costs' : 'subscriptions cost'} ${format(monthly)}/month — ${format(monthly * 12)} a year. Cancel the ones you don't use.`,
     )
   }
 

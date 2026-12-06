@@ -27,6 +27,7 @@ const expense = (category_id: string, amount: number, extra: Partial<Expense> = 
   user_id: 'u',
   category_id,
   amount,
+  currency: 'SGD',
   spent_on: '2026-12-01',
   note: null,
   necessity: 'need',
@@ -117,6 +118,7 @@ describe('buildInsights', () => {
     recurring: recurringSummary(december),
     categoriesById: categories,
     current: december,
+    format: (minor: number) => `$${minor}`,
   }
 
   it('names the biggest category, the growing one and the top want', () => {

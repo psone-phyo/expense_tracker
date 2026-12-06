@@ -1,10 +1,11 @@
 import { Cell, Pie, PieChart } from 'recharts'
 import type { CategoryTotal } from '../../lib/analytics'
-import { formatCompact, formatMoney } from '../../lib/money'
+import { useCurrency } from '../../hooks/useCurrency'
 import { Card, NecessityBadge } from '../ui'
 
 /** "Where did my money go?" — donut chart + ranked list. */
 export function CategoryBreakdown({ items, total }: { items: CategoryTotal[]; total: number }) {
+  const { format, formatCompact } = useCurrency()
   return (
     <Card>
       <h2 className="font-semibold">Where it went</h2>
@@ -39,7 +40,7 @@ export function CategoryBreakdown({ items, total }: { items: CategoryTotal[]; to
               <span className="w-4 text-slate-400">{index + 1}</span>
               <span className="flex-1 truncate font-medium">{item.name}</span>
               <NecessityBadge necessity={item.necessity} />
-              <span className="font-semibold tabular-nums">{formatMoney(item.total)}</span>
+              <span className="font-semibold tabular-nums">{format(item.total)}</span>
             </div>
             <div className="mt-1 flex items-center gap-2 pl-6">
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">

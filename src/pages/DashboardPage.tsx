@@ -8,6 +8,7 @@ import { TopExpenses } from '../components/dashboard/TopExpenses'
 import { MonthPicker } from '../components/MonthPicker'
 import { EmptyState, ErrorMessage, Spinner } from '../components/ui'
 import { useCategories } from '../hooks/useCategories'
+import { useCurrency } from '../hooks/useCurrency'
 import { useExpenses } from '../hooks/useExpenses'
 import { useMonthParam } from '../hooks/useMonthParam'
 import {
@@ -27,7 +28,8 @@ export default function DashboardPage() {
   const previous = monthRange(shiftMonth(month, -1))
 
   // One request covers last month + this month; we split it below.
-  const { data = [], isLoading, error } = useExpenses(previous.from, current.to)
+  const { currency, format } = useCurrency()
+  const { data = [], isLoading, error } = useExpenses(previous.from, current.to, currency)
   const { categoriesById } = useCategories()
 
   const stats = useMemo(() => {
@@ -46,9 +48,18 @@ export default function DashboardPage() {
       split,
       recurring,
       top: topExpenses(thisMonth),
-      insights: buildInsights({ total, previousTotal, breakdown, split, recurring, categoriesById, current: thisMonth }),
+      insights: buildInsights({
+        total,
+        previousTotal,
+        breakdown,
+        split,
+        recurring,
+        categoriesById,
+        current: thisMonth,
+        format,
+      }),
     }
-  }, [data, current.from, categoriesById])
+  }, [data, current.from, categoriesById, format])
 
   return (
     <>
@@ -58,7 +69,7 @@ export default function DashboardPage() {
       {isLoading ? (
         <Spinner />
       ) : stats.thisMonth.length === 0 ? (
-        <EmptyState title="No expenses this month">
+        <EmptyState title={`No ${currency} expenses this month`}>
           <Link to="/add" className="font-medium text-brand-700">
             Add your first expense
           </Link>

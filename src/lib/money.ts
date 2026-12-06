@@ -23,7 +23,7 @@ export function decimalsFor(currency: CurrencyCode): number {
 }
 
 /** "12.5" in SGD → 1250. Returns null if not a positive number or too many decimals. */
-export function parseAmount(input: string, currency: CurrencyCode = DEFAULT_CURRENCY): number | null {
+export function parseAmount(input: string, currency: CurrencyCode): number | null {
   const decimals = decimalsFor(currency)
   const cleaned = input.replace(/[,\s]/g, '')
   const pattern = decimals > 0 ? new RegExp(`^\\d+(\\.\\d{1,${decimals}})?$`) : /^\d+$/
@@ -33,7 +33,7 @@ export function parseAmount(input: string, currency: CurrencyCode = DEFAULT_CURR
 }
 
 /** 1250 in SGD → "12.50" — the value to put back into an <input>. */
-export function amountToInput(minor: number, currency: CurrencyCode = DEFAULT_CURRENCY): string {
+export function amountToInput(minor: number, currency: CurrencyCode): string {
   const decimals = decimalsFor(currency)
   return (minor / 10 ** decimals).toFixed(decimals)
 }
@@ -60,11 +60,11 @@ function formatter(currency: CurrencyCode, compact: boolean): Intl.NumberFormat 
 }
 
 /** 1250, 'SGD' → "$12.50" · 150000, 'MMK' → "K150,000" */
-export function formatMoney(minor: number, currency: CurrencyCode = DEFAULT_CURRENCY): string {
+export function formatMoney(minor: number, currency: CurrencyCode): string {
   return formatter(currency, false).format(minor / 10 ** decimalsFor(currency))
 }
 
 /** 1250000, 'MMK' → "K1.3M" — for tight spaces like chart labels. */
-export function formatCompact(minor: number, currency: CurrencyCode = DEFAULT_CURRENCY): string {
+export function formatCompact(minor: number, currency: CurrencyCode): string {
   return formatter(currency, true).format(minor / 10 ** decimalsFor(currency))
 }

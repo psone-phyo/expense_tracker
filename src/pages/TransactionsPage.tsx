@@ -4,6 +4,7 @@ import { RepeatIcon } from '../components/icons'
 import { MonthPicker } from '../components/MonthPicker'
 import { Card, CategoryDot, EmptyState, ErrorMessage, inputClass, NecessityBadge, Spinner } from '../components/ui'
 import { useCategories } from '../hooks/useCategories'
+import { useCurrency } from '../hooks/useCurrency'
 import { useExpenses } from '../hooks/useExpenses'
 import { useMonthParam } from '../hooks/useMonthParam'
 import { dayLabel, monthRange } from '../lib/dates'
@@ -13,7 +14,8 @@ import type { Expense } from '../types'
 export default function TransactionsPage() {
   const [month, setMonth] = useMonthParam()
   const { from, to } = monthRange(month)
-  const { data: expenses = [], isLoading, error } = useExpenses(from, to)
+  const { currency, format } = useCurrency()
+  const { data: expenses = [], isLoading, error } = useExpenses(from, to, currency)
   const { categories, categoriesById } = useCategories()
 
   const [categoryFilter, setCategoryFilter] = useState('')
@@ -59,7 +61,7 @@ export default function TransactionsPage() {
         <span className="text-sm text-slate-500">
           {filtered.length} {filtered.length === 1 ? 'expense' : 'expenses'}
         </span>
-        <span className="font-semibold">{formatMoney(total)}</span>
+        <span className="font-semibold">{format(total)}</span>
       </div>
 
       <ErrorMessage error={error} />
@@ -67,14 +69,14 @@ export default function TransactionsPage() {
         <Spinner />
       ) : groups.length === 0 ? (
         <EmptyState title="Nothing here">
-          {expenses.length === 0 ? 'No expenses this month yet.' : 'No expenses match your filters.'}
+          {expenses.length === 0 ? `No ${currency} expenses this month yet.` : 'No expenses match your filters.'}
         </EmptyState>
       ) : (
         groups.map(([day, items]) => (
           <Card key={day} flush>
             <div className="flex justify-between border-b border-slate-100 px-4 py-2 text-sm text-slate-500">
               <span>{dayLabel(day)}</span>
-              <span>{formatMoney(items.reduce((s, e) => s + e.amount, 0))}</span>
+              <span>{format(items.reduce((s, e) => s + e.amount, 0))}</span>
             </div>
             <ul className="divide-y divide-slate-100">
               {items.map((e) => {
@@ -91,7 +93,7 @@ export default function TransactionsPage() {
                           {e.is_recurring && <RepeatIcon className="size-3.5 text-violet-600" />}
                         </p>
                       </div>
-                      <span className="font-semibold tabular-nums">{formatMoney(e.amount)}</span>
+                      <span className="font-semibold tabular-nums">{formatMoney(e.amount, e.currency)}</span>
                     </Link>
                   </li>
                 )

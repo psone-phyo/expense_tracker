@@ -6,13 +6,14 @@ import {
   fetchExpenses,
   updateExpense,
 } from '../api/expenses'
+import type { CurrencyCode } from '../lib/money'
 import type { ExpenseInput } from '../types'
 
-/** Expenses in a date range. The range is part of the cache key. */
-export function useExpenses(from: string, to: string) {
+/** Expenses in a date range and currency. Both are part of the cache key. */
+export function useExpenses(from: string, to: string, currency: CurrencyCode) {
   return useQuery({
-    queryKey: ['expenses', from, to],
-    queryFn: () => fetchExpenses(from, to),
+    queryKey: ['expenses', from, to, currency],
+    queryFn: () => fetchExpenses(from, to, currency),
   })
 }
 
