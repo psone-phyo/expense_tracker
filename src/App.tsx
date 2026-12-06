@@ -1,7 +1,18 @@
+import { Route, Routes } from 'react-router'
+import { RequireAuth } from './auth/RequireAuth'
+import { SetupRequired } from './components/SetupRequired'
+import { isSupabaseConfigured } from './lib/supabase'
+import LoginPage from './pages/LoginPage'
+
 export default function App() {
+  if (!isSupabaseConfigured) return <SetupRequired />
+
   return (
-    <main className="grid min-h-screen place-items-center p-6">
-      <h1 className="text-2xl font-bold text-brand-700">Expense Tracker</h1>
-    </main>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<RequireAuth />}>
+        <Route index element={<p className="p-6">Logged in.</p>} />
+      </Route>
+    </Routes>
   )
 }
