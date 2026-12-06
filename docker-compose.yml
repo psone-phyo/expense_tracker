@@ -1,0 +1,21 @@
+# Run on the VPS:  docker compose up -d --build
+# Needs a `.env` file next to this file (copy from .env.example) with
+# VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. They are baked in at build time.
+#
+# The VPS already runs nginx on ports 80/443, so the app listens on
+# 127.0.0.1:3002 only: the host's nginx can reach it, the internet can't.
+# See deploy/nginx/expense-tracker.conf.
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:?Set VITE_SUPABASE_URL in .env}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:?Set VITE_SUPABASE_ANON_KEY in .env}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3002:80" # localhost only; host nginx proxies to it
+    labels:
+      # Built locally, not pulled from a registry: Watchtower must leave it alone.
+      - com.centurylinklabs.watchtower.enable=false
