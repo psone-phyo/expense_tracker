@@ -24,9 +24,18 @@ export function Button({ variant = 'primary', className = '', ...props }: Button
   )
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+interface CardProps {
+  children: ReactNode
+  className?: string
+  /** No inner padding — for lists whose rows run edge to edge. */
+  flush?: boolean
+}
+
+export function Card({ children, className = '', flush = false }: CardProps) {
   return (
-    <section className={`rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70 ${className}`}>
+    <section
+      className={`rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70 ${flush ? '' : 'p-4'} ${className}`}
+    >
       {children}
     </section>
   )

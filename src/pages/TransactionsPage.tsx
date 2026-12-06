@@ -71,7 +71,7 @@ export default function TransactionsPage() {
         </EmptyState>
       ) : (
         groups.map(([day, items]) => (
-          <Card key={day} className="p-0">
+          <Card key={day} flush>
             <div className="flex justify-between border-b border-slate-100 px-4 py-2 text-sm text-slate-500">
               <span>{dayLabel(day)}</span>
               <span>{formatMoney(items.reduce((s, e) => s + e.amount, 0))}</span>

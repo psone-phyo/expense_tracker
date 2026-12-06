@@ -13,7 +13,7 @@ interface TopExpensesProps {
 export function TopExpenses({ title, expenses, categoriesById }: TopExpensesProps) {
   if (expenses.length === 0) return null
   return (
-    <Card className="p-0">
+    <Card flush>
       <h2 className="px-4 pt-4 font-semibold">{title}</h2>
       <ul className="mt-2 divide-y divide-slate-100">
         {expenses.map((e) => {

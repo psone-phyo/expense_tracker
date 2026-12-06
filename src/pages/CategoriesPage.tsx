@@ -27,7 +27,7 @@ export default function CategoriesPage() {
       {isLoading ? (
         <Spinner />
       ) : (
-        <Card className="p-0">
+        <Card flush>
           <ul className="divide-y divide-slate-100">
             {categories.map((c) => (
               <CategoryRow key={c.id} category={c} />
