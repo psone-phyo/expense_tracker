@@ -5,7 +5,7 @@ import { Button, Card, CategoryDot, EmptyState, ErrorMessage, Field, inputClass,
 import { useCategories } from '../hooks/useCategories'
 import { useExpense, useExpenseMutations } from '../hooks/useExpenses'
 import { todayString } from '../lib/dates'
-import { amountToInput, CURRENCY, DECIMALS, parseAmount } from '../lib/money'
+import { amountToInput, decimalsFor, DEFAULT_CURRENCY, parseAmount } from '../lib/money'
 import type { Expense, ExpenseInput, Necessity } from '../types'
 
 /** /add → new expense.  /expenses/:id → edit an existing one. */
@@ -97,10 +97,10 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
       <h1 className="text-xl font-bold">{existing ? 'Edit expense' : 'Add expense'}</h1>
 
       <Card className="space-y-4">
-        <Field label={`Amount (${CURRENCY})`}>
+        <Field label={`Amount (${DEFAULT_CURRENCY})`}>
           <input
             className={`${inputClass} text-2xl font-semibold`}
-            inputMode={DECIMALS > 0 ? 'decimal' : 'numeric'}
+            inputMode={decimalsFor(DEFAULT_CURRENCY) > 0 ? 'decimal' : 'numeric'}
             placeholder="0"
             autoFocus={!existing}
             value={amount}
