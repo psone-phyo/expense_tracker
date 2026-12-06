@@ -309,7 +309,10 @@ expense_tracker/
 │   ├── main.tsx               # providers + service worker registration
 │   └── types.ts
 ├── vite.config.ts             # React, Tailwind, PWA (manifest + Workbox)
-├── vercel.json                # SPA rewrites, no-cache for sw.js
+├── deploy/nginx/             # container + host nginx configs (VPS)
+├── Dockerfile                # build with Node, serve with nginx
+├── docker-compose.yml        # VPS: app on 127.0.0.1:3002
+├── vercel.json               # SPA rewrites, no-cache for sw.js
 └── CHALLENGES.md              # hands-on React/PWA exercises
 ```
 
@@ -380,10 +383,54 @@ npm run dev
 
 ## Deploying
 
-1. Push the repo to GitHub.
-2. On [vercel.com](https://vercel.com), choose **Add New → Project** and import the repo. Vercel detects Vite.
-3. Add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-4. Deploy, then set the Supabase **Site URL** to the Vercel URL.
+### Option A: Docker on a VPS (behind the host's nginx)
+
+```mermaid
+flowchart LR
+    Phone["📱 Browser"] -- "HTTPS :443" --> HostNginx["Host nginx<br/>+ Let's Encrypt (certbot)"]
+    HostNginx -- "http://127.0.0.1:3002" --> Container["Docker: nginx<br/>serves dist/ (PWA)"]
+    Phone -- "HTTPS + JWT" --> Supabase[("Supabase")]
+```
+
+The container only serves static files. The browser talks to Supabase directly, and the host's nginx terminates HTTPS. HTTPS is required for the service worker.
+
+| File | Purpose |
+|---|---|
+| `Dockerfile` | Stage 1 builds with Node, stage 2 serves `dist/` with nginx |
+| `deploy/nginx/container.conf` | SPA fallback, long cache for `/assets`, `no-cache` for `index.html`, `sw.js` and the manifest |
+| `docker-compose.yml` | Builds with your Supabase values and publishes on `127.0.0.1:3002` only. Watchtower is told to ignore it |
+| `deploy/nginx/expense-tracker.conf` | Host nginx site that proxies the domain to port 3002 |
+
+**First deploy** (on the server):
+
+```bash
+git clone https://github.com/psone-phyo/expense_tracker.git ~/expense_tracker
+cd ~/expense_tracker
+cp .env.example .env    # then set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+docker compose up -d --build
+curl -I http://127.0.0.1:3002   # expect 200
+
+cp deploy/nginx/expense-tracker.conf /etc/nginx/sites-available/expense-tracker
+ln -s /etc/nginx/sites-available/expense-tracker /etc/nginx/sites-enabled/
+nginx -t && systemctl reload nginx
+certbot --nginx -d expenses.pyaesone-phyo.com
+```
+
+Before this, point a DNS **A record** for the domain at the server's IP. Then set the Supabase **Site URL** to `https://<your-domain>`.
+
+**Update after pushing new code:**
+
+```bash
+cd ~/expense_tracker && git pull && docker compose up -d --build
+```
+
+The `VITE_` values are baked in at build time, so rebuild after changing `.env`.
+
+### Option B: Vercel
+
+1. On [vercel.com](https://vercel.com), choose **Add New → Project** and import the repo. Vercel detects Vite.
+2. Add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+3. Deploy, then set the Supabase **Site URL** to the Vercel URL.
 
 `vercel.json` already rewrites page URLs to `index.html` and serves `sw.js` with `no-cache`.
 
