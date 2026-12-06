@@ -35,14 +35,15 @@ Built with **React + TypeScript + Vite**, **Tailwind CSS**, **Supabase** (Postgr
 | **Dashboard** | Total spent and change vs last month · removable (wants) total · recurring cost per month and per year · plain-language insights · donut chart and ranked category list with % share and month-over-month change · needs vs wants bar with the 30% guideline · biggest expenses · subscriptions |
 | **History** | Expenses for the month grouped by day, with search and a category filter. Tap a row to edit or delete it |
 | **Categories** | 12 defaults created at sign-up. Add, rename, recolour, switch need/want, soft-delete |
+| **Currencies** | **MMK** (whole kyat) and **SGD** (dollars and cents). Choose the active currency in Settings, and it syncs across devices. Each expense keeps its own currency, and the dashboard and history show one currency at a time, so amounts are never mixed. SGD gets the decimal keypad on iPhone |
 | **Accounts** | Email + password sign-in through Supabase Auth. Each user sees only their own data (Row Level Security) |
 | **PWA** | Installable, full-screen, opens without internet (cached app shell), iOS install hint, offline banner |
 
 **Example insights:**
-> Groceries is your biggest cost: MMK 410,000 (33% of spending).
-> Eating Out grew 45% vs last month (+MMK 68,000).
-> Wants are MMK 380,000 (30%) of this month. This is the part you can cut.
-> 4 recurring costs add up to MMK 45,000/month, which is MMK 540,000 a year. Cancel the ones you don't use.
+> Groceries is your biggest cost: $410.00 (33% of spending).
+> Eating Out grew 45% vs last month (+$68.00).
+> Wants are $380.00 (30%) of this month. This is the part you can cut.
+> 2 subscriptions cost $31.96/month, which is $383.52 a year. Cancel the ones you don't use.
 
 ---
 
@@ -132,6 +133,7 @@ flowchart TD
     Dash -- "History tab" --> History[History<br/>grouped by day · search · filter]
     History -- "tap row" --> Edit[Edit / delete expense] --> History
     Dash -- "Categories tab" --> Cats[Manage categories<br/>add · rename · need/want · delete]
+    Dash -- "⚙ header" --> Settings[Settings<br/>currency MMK / SGD · sign out]
 ```
 
 **Monthly routine this app is built for:**
@@ -176,7 +178,8 @@ erDiagram
         uuid id PK "generated on the device"
         uuid user_id FK
         uuid category_id FK
-        bigint amount "integer, smallest currency unit, > 0"
+        bigint amount "integer, smallest unit of currency, > 0"
+        text currency "MMK | SGD (ISO 4217)"
         date spent_on
         text note "max 200 chars"
         text necessity "need | want"
@@ -191,6 +194,7 @@ erDiagram
         uuid category_id FK
         date month "first day of month"
         bigint limit_amount
+        text currency
         timestamptz created_at
         timestamptz updated_at
         timestamptz deleted_at
@@ -200,7 +204,8 @@ erDiagram
 | Rule | Reason |
 |---|---|
 | **UUID ids created on the device** (`lib/id.ts`) | A row has its id before reaching the server. This makes retries safe and enables offline creation later |
-| **`amount` is an integer** (e.g. cents) | Floats can't add money exactly (`0.1 + 0.2 ≠ 0.3`) |
+| **`amount` is an integer** in the currency's smallest unit (MMK: kyat, SGD: cents) | Floats can't add money exactly (`0.1 + 0.2 ≠ 0.3`) |
+| **`currency` stored on each expense** | An amount means nothing without its currency. Views filter by currency instead of adding MMK and SGD together |
 | **`necessity` stored on each expense** | The category gives the default, but one Shopping item can be a need and another a want |
 | **`updated_at` trigger** on every table | Lets a future offline sync ask "what changed since my last sync?" |
 | **Soft delete (`deleted_at`)** | Deletes can be synced across devices, and old expenses keep their category name |
@@ -209,7 +214,7 @@ erDiagram
 | **Default categories trigger** | `on_auth_user_created` gives every new account 12 need/want-tagged categories |
 
 The SQL is in [`supabase/migrations/`](supabase/migrations):
-`…01_create_tables.sql` → `…02_row_level_security.sql` → `…03_default_categories.sql`.
+`…01_create_tables.sql` → `…02_row_level_security.sql` → `…03_default_categories.sql` → `…04_add_currency.sql`.
 
 ---
 
@@ -291,15 +296,15 @@ expense_tracker/
 │   │   ├── OfflineBanner.tsx
 │   │   ├── icons.tsx
 │   │   └── ui.tsx             # Button, Card, Field, Spinner, …
-│   ├── hooks/                 # useExpenses, useCategories, useMonthParam, useOnlineStatus
+│   ├── hooks/                 # useExpenses, useCategories, useCurrency, useMonthParam, useOnlineStatus
 │   ├── lib/
 │   │   ├── analytics.ts       # breakdown, need/want split, insights (+ tests)
-│   │   ├── money.ts           # integer money parse/format (+ tests)
+│   │   ├── money.ts           # currencies (MMK, SGD), integer money parse/format (+ tests)
 │   │   ├── dates.ts           # month ranges and labels
 │   │   ├── id.ts              # device-side UUIDs
 │   │   ├── queryClient.ts
 │   │   └── supabase.ts
-│   ├── pages/                 # Dashboard, Transactions, ExpenseForm, Categories, Login, NotFound
+│   ├── pages/                 # Dashboard, Transactions, ExpenseForm, Categories, Settings, Login, NotFound
 │   ├── App.tsx                # routes
 │   ├── main.tsx               # providers + service worker registration
 │   └── types.ts
@@ -331,6 +336,7 @@ In the Supabase dashboard, open **SQL Editor** and run each file in [`supabase/m
 1. `20261206000001_create_tables.sql`
 2. `20261206000002_row_level_security.sql`
 3. `20261206000003_default_categories.sql`
+4. `20261206000004_add_currency.sql`
 
 With the [Supabase CLI](https://supabase.com/docs/guides/cli) you can run `supabase link` followed by `supabase db push` instead.
 
@@ -345,8 +351,6 @@ Fill in the values from **Supabase → Project Settings → API**:
 ```env
 VITE_SUPABASE_URL=https://<project-ref>.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon or publishable key>
-VITE_CURRENCY=MMK
-VITE_CURRENCY_DECIMALS=0
 ```
 
 > Only use the **anon / publishable** key. Never put the `service_role` / secret key in a frontend app.
@@ -378,7 +382,7 @@ npm run dev
 
 1. Push the repo to GitHub.
 2. On [vercel.com](https://vercel.com), choose **Add New → Project** and import the repo. Vercel detects Vite.
-3. Add the environment variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_CURRENCY` and `VITE_CURRENCY_DECIMALS`.
+3. Add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 4. Deploy, then set the Supabase **Site URL** to the Vercel URL.
 
 `vercel.json` already rewrites page URLs to `index.html` and serves `sw.js` with `no-cache`.
@@ -399,6 +403,7 @@ npm run dev
 
 - **Web PWA instead of a native app:** one codebase for iPhone and Mac, uses existing web skills, no App Store or $99 fee. It can be wrapped later with Capacitor if needed.
 - **Email + password instead of magic links:** on iOS, a magic link opens Safari, which has separate storage from the Home Screen app, so the installed app would never receive the session.
+- **Active currency stored in Supabase Auth user metadata:** it syncs between iPhone and Mac without an extra table. To add a currency, add one line to `CURRENCIES` in `src/lib/money.ts`.
 - **Selected month stored in the URL (`?month=2026-12`):** it survives refreshes, and the Dashboard and History pages share it.
 - **Analytics as pure functions:** easy to unit test and independent of where the data comes from (Supabase now, IndexedDB later).
 - **No runtime caching of API calls in the service worker:** financial data should always be fresh and private, so only the app shell is cached.
