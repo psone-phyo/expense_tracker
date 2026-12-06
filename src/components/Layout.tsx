@@ -1,5 +1,7 @@
 import { NavLink, Outlet } from 'react-router'
 import { useAuth } from '../auth/useAuth'
+import { InstallHint } from './InstallHint'
+import { OfflineBanner } from './OfflineBanner'
 import { HomeIcon, ListIcon, LogoutIcon, PlusIcon, TagIcon } from './icons'
 
 const tabs = [
@@ -33,6 +35,8 @@ export function Layout() {
       </header>
 
       <main className="space-y-4 px-4">
+        <OfflineBanner />
+        <InstallHint />
         <Outlet />
       </main>
 
