@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useAuth } from '../auth/useAuth'
 import { DEFAULT_CURRENCY, formatCompact, formatMoney, isCurrencyCode, type CurrencyCode } from '../lib/money'
 import { supabase } from '../lib/supabase'
@@ -22,12 +22,16 @@ export function useCurrency() {
     if (error) throw error
   }
 
-  return {
-    currency,
-    setCurrency,
-    saving,
-    /** Format an amount in the active currency. */
-    format: (minor: number) => formatMoney(minor, currency),
-    formatCompact: (minor: number) => formatCompact(minor, currency),
-  }
+  // useMemo keeps the same function objects until the currency changes,
+  // so components can safely list them as dependencies.
+  const formatters = useMemo(
+    () => ({
+      /** Format an amount in the active currency. */
+      format: (minor: number) => formatMoney(minor, currency),
+      formatCompact: (minor: number) => formatCompact(minor, currency),
+    }),
+    [currency],
+  )
+
+  return { currency, setCurrency, saving, ...formatters }
 }
