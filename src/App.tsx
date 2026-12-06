@@ -8,6 +8,7 @@ import DashboardPage from './pages/DashboardPage'
 import ExpenseFormPage from './pages/ExpenseFormPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
+import SettingsPage from './pages/SettingsPage'
 import TransactionsPage from './pages/TransactionsPage'
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="add" element={<ExpenseFormPage />} />
           <Route path="expenses/:id" element={<ExpenseFormPage />} />
           <Route path="categories" element={<CategoriesPage />} />
+          <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

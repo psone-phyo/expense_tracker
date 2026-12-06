@@ -1,8 +1,8 @@
-import { NavLink, Outlet } from 'react-router'
-import { useAuth } from '../auth/useAuth'
+import { Link, NavLink, Outlet } from 'react-router'
+import { useCurrency } from '../hooks/useCurrency'
 import { InstallHint } from './InstallHint'
 import { OfflineBanner } from './OfflineBanner'
-import { HomeIcon, ListIcon, LogoutIcon, PlusIcon, TagIcon } from './icons'
+import { GearIcon, HomeIcon, ListIcon, PlusIcon, TagIcon } from './icons'
 
 const tabs = [
   { to: '/', label: 'Home', icon: HomeIcon, end: true },
@@ -15,7 +15,7 @@ const tabs = [
  * and <Outlet /> in the middle where the current page renders.
  */
 export function Layout() {
-  const { user, signOut } = useAuth()
+  const { currency } = useCurrency()
 
   return (
     <div className="mx-auto min-h-screen max-w-2xl pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
@@ -24,14 +24,14 @@ export function Layout() {
           <img src="/favicon.svg" alt="" className="size-7" />
           <span className="font-bold">Expenses</span>
         </div>
-        <button
-          type="button"
-          onClick={signOut}
-          className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-sm text-slate-500 hover:bg-slate-100"
-          title={user?.email ?? undefined}
+        <Link
+          to="/settings"
+          className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100"
+          aria-label={`Settings (currency: ${currency})`}
         >
-          <LogoutIcon className="size-4" /> Sign out
-        </button>
+          <span className="rounded-md bg-slate-200/70 px-1.5 py-0.5 text-xs">{currency}</span>
+          <GearIcon className="size-5" />
+        </Link>
       </header>
 
       <main className="space-y-4 px-4">
