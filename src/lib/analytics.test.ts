@@ -124,7 +124,13 @@ describe('buildInsights', () => {
     expect(text).toContain('Food is your biggest cost')
     expect(text).toContain('Fun grew 100%')
     expect(text).toContain('Halving Fun')
-    expect(text).toContain('1 recurring cost')
+    expect(text).toContain('1 subscription costs')
+  })
+
+  it('does not suggest cancelling recurring needs like rent', () => {
+    const rentOnly = [expense('food', 1000, { is_recurring: true })]
+    const text = buildInsights({ ...input, recurring: recurringSummary(rentOnly) }).join('\n')
+    expect(text).not.toContain('Cancel')
   })
 
   it('returns nothing for an empty month', () => {

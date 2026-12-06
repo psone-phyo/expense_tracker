@@ -140,9 +140,12 @@ export function buildInsights(input: InsightInput): string[] {
     )
   }
 
-  if (recurring.items.length > 0) {
+  // Only recurring *wants* (subscriptions) are worth cancelling — not rent.
+  const subscriptions = recurring.items.filter((e) => e.necessity === 'want')
+  if (subscriptions.length > 0) {
+    const monthly = sumAmounts(subscriptions)
     insights.push(
-      `${recurring.items.length} recurring ${recurring.items.length === 1 ? 'cost adds' : 'costs add'} up to ${formatMoney(recurring.monthly)}/month — ${formatMoney(recurring.yearly)} a year. Cancel the ones you don't use.`,
+      `${subscriptions.length} ${subscriptions.length === 1 ? 'subscription costs' : 'subscriptions cost'} ${formatMoney(monthly)}/month — ${formatMoney(monthly * 12)} a year. Cancel the ones you don't use.`,
     )
   }
 
