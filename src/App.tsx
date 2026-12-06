@@ -3,6 +3,7 @@ import { RequireAuth } from './auth/RequireAuth'
 import { Layout } from './components/Layout'
 import { SetupRequired } from './components/SetupRequired'
 import { isSupabaseConfigured } from './lib/supabase'
+import ExpenseFormPage from './pages/ExpenseFormPage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
 
@@ -15,6 +16,8 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
           <Route index element={<p>Dashboard coming soon.</p>} />
+          <Route path="add" element={<ExpenseFormPage />} />
+          <Route path="expenses/:id" element={<ExpenseFormPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>
