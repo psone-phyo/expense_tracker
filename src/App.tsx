@@ -1,8 +1,10 @@
 import { Route, Routes } from 'react-router'
 import { RequireAuth } from './auth/RequireAuth'
+import { Layout } from './components/Layout'
 import { SetupRequired } from './components/SetupRequired'
 import { isSupabaseConfigured } from './lib/supabase'
 import LoginPage from './pages/LoginPage'
+import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
   if (!isSupabaseConfigured) return <SetupRequired />
@@ -11,7 +13,10 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireAuth />}>
-        <Route index element={<p className="p-6">Logged in.</p>} />
+        <Route element={<Layout />}>
+          <Route index element={<p>Dashboard coming soon.</p>} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Route>
     </Routes>
   )
